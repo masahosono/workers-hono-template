@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "workers-hono-template",
+  "account_id": "your-account-id",
+  "main": "app/index.ts",
+  "compatibility_date": "2025-12-16",
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "workers-hono-template-local"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "local",
+  },
+  "env": {
+    "staging": {
+      "name": "workers-hono-template-staging",
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "your-kv-id"
+        }
+      ],
+      "vars": {
+        "ENVIRONMENT": "staging",
+      }
+    },
+    "production": {
+      "name": "workers-hono-template",
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "your-kv-id"
+        }
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+      }
+    }
+  }
+}

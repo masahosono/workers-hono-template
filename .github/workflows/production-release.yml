@@ -1,0 +1,56 @@
+name: Production Release
+
+on:
+  pull_request_target:
+    types:
+      - closed
+    branches:
+      - master
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+env:
+  CF_Access_Client_Id: ${{ secrets.CF_Access_Client_Id }}
+  CF_Access_Client_Secret: ${{ secrets.CF_Access_Client_Secret }}
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true && startsWith(github.head_ref, 'changeset-release')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: '**/node_modules'
+          key: ${{ runner.os }}-modules-${{ hashFiles('**/package-lock.json') }}
+
+      - run: npm ci
+      
+      - name: Deploy to Production
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          environment: production
+          command: deploy --minify
+
+      - name: Create GitHub Release
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          REPO="${{ github.repository }}"
+
+          RELEASE_NOTES=$(awk -v ver="$VERSION" '
+            /^## / { if (found) exit; if ($2 == ver) found=1; next }
+            found { print }
+          ' CHANGELOG.md | sed -E "s#- ([a-f0-9]+):#- [\1](https://github.com/${REPO}/commit/\1):#g")
+          
+          gh release create "v$VERSION" --title "v$VERSION" --notes "$RELEASE_NOTES"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
